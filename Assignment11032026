@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Weather Cards</title>
+
+<style>
+body{
+    font-family: Arial, sans-serif;
+    background:#0f172a;
+    color:white;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+}
+
+h1{
+    margin:20px;
+}
+
+#weather-container{
+    display:flex;
+    gap:20px;
+    flex-wrap:wrap;
+}
+
+.card{
+    background:#1e293b;
+    padding:20px;
+    border-radius:12px;
+    width:200px;
+    text-align:center;
+    box-shadow:0 4px 10px rgba(0,0,0,0.4);
+}
+
+.temp{
+    font-size:28px;
+    font-weight:bold;
+}
+
+.emoji{
+    font-size:40px;
+}
+
+.spinner{
+    border:5px solid #ddd;
+    border-top:5px solid #38bdf8;
+    border-radius:50%;
+    width:50px;
+    height:50px;
+    animation:spin 1s linear infinite;
+}
+
+@keyframes spin{
+    0%{transform:rotate(0deg)}
+    100%{transform:rotate(360deg)}
+}
+
+#error{
+    color:red;
+    margin-top:20px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>Weather Dashboard</h1>
+
+<div id="loading" class="spinner"></div>
+
+<div id="weather-container"></div>
+
+<div id="error"></div>
+
+<script>
+
+const cities = [
+ {name:"Delhi", lat:28.6139, lon:77.2090},
+ {name:"Mumbai", lat:19.0760, lon:72.8777},
+ {name:"London", lat:51.5072, lon:-0.1276}
+];
+
+const container = document.getElementById("weather-container");
+const loading = document.getElementById("loading");
+const errorDiv = document.getElementById("error");
+
+function weatherEmoji(code){
+
+    if(code === 0) return "☀️ Clear";
+    if(code <= 3) return "⛅ Partly Cloudy";
+    if(code <= 48) return "🌫 Fog";
+    if(code <= 67) return "🌧 Rain";
+    if(code <= 77) return "❄️ Snow";
+    if(code <= 82) return "🌧 Showers";
+    if(code <= 95) return "⛈ Thunderstorm";
+
+    return "🌍 Weather";
+}
+
+function fetchWeather(city){
+
+return fetch(
+`https://api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}&current_weather=true`
+)
+.then(res=>{
+    if(!res.ok) throw new Error("API Error");
+    return res.json();
+})
+.then(data=>{
+
+    return {
+        city: city.name,
+        temp: data.current_weather.temperature,
+        code: data.current_weather.weathercode
+    };
+
+});
+
+}
+
+async function loadWeather(){
+
+try{
+
+loading.style.display="block";
+
+const promises = cities.map(city => fetchWeather(city));
+
+const results = await Promise.all(promises);
+
+loading.style.display="none";
+
+results.forEach(weather=>{
+
+const card = document.createElement("div");
+card.className="card";
+
+card.innerHTML = `
+<h2>${weather.city}</h2>
+<div class="emoji">${weatherEmoji(weather.code)}</div>
+<div class="temp">${weather.temp}°C</div>
+`;
+
+container.appendChild(card);
+
+});
+
+}
+catch(err){
+
+loading.style.display="none";
+errorDiv.textContent = "Failed to load weather data.";
+
+}
+
+}
+
+loadWeather();
+
+</script>
+
+</body>
+</html>
